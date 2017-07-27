@@ -13,11 +13,18 @@
 ## 概念
 * 针对Kubernetes设计的一个网络规划服务，简单来说，它的功能是让集群中的不同节点主机创建的Docker容器都具有全集群唯一的虚拟IP地址。
 * 其模型为全部容器使用一个network，然后在每个host上从network中划分一个子网subnet
-* flannel为docker提供网络服务。flannel服务要优先于docker服务启动
-## flannerl服务启动后的工作
+* 用于不同主机的Docker server镜像互相访问
+* 预先生成网络配置放入Etcd中
+## flannel与docker结合
+_flannel为docker提供网络服务。flannel服务要优先于docker服务启动_
+### flannel服务启动
 1. 从etcd中获取network的配置信息
 2. 划分subnet，并在etcd中进行注册
 3. 将子网信息记录到 `/run/flannel/subnet.env`
-
+4. 之后将会有一个脚本将subnet.env转写成一个docker的环境变量文件`/run/flannel/docker`
+### docker服务启动
+docker daemon启动，使用 `/run/flannel/subnet.env`中的变量，作为启动参数
+### 容器启动
+容器之后的启动，就是由docker daemon负责了。因为配置了bip，因此创建出来的容器会使用该网段的ip，并赋给容器。即容器其实还是按照bridge的模式，进行创建的
 
 ## Kubernets
